@@ -1,112 +1,157 @@
 #!/usr/bin/env python3
-#Lightcycle v2.9
-#S.D.G.
+"""Lightcycle
 
-#Modules
-import pygame, time, sys, os
+A simple clone of the game Lightcycle from the movie TRON.
+- Sound effects.
+- Hard-coded graphics.
+- Fallback stubs if sounds are missing.
+
+S.D.G"""
+
+# Modules
+import os
+import sys
+import time
+import pygame
 from pygame.locals import *
 from pygame.color import THECOLORS
 
-pygame.init() #Start pygame systems
+# Initialize PyGame
+pygame.init()
 
-#Script path, so can be run from anywhere. This "if" statement may be unneccesary.
+# Script path, so can be run from anywhere. This "if" statement may be unneccesary.
 if not sys.path[0]:
     PATH=sys.path[1]+os.sep
 else:
     PATH=sys.path[0]+os.sep
 
 
-#/-- U S E R  S E T T I N G S --\
-#Grid dimensions (in terms of 4-ways which the bikes can operate on)
-GRID_WIDTH=30
-GRID_HEIGHT=30
+# /-- U S E R  S E T T I N G S --\
+# Grid dimensions (in terms of 4-ways which the bikes can operate on)
+GRID_WIDTH = 30
+GRID_HEIGHT = 30
 
-GRID_PIX_SIZE=20 #One cell's edge length (cells are always square)
-BIKE_PIX_SPEED=5 #Bike speed on screen in pixels (per single frame). To find cells per second, divide GRID_PIX_SIZE by this and multiply by FPS.
+# One cell's edge length (cells are always square)
+GRID_PIX_SIZE = 20
 
-BACKGROUND_COLOR=(0, 0, 0, 255) #Game background color
-LARGE_FONT=pygame.font.Font("freesansbold.ttf", 60) #Large font
-SMALL_FONT=pygame.font.Font("freesansbold.ttf", 30) #Small font
+# Bike speed on screen in pixels (per single frame). To find cells per second,
+# divide GRID_PIX_SIZE by this and multiply by FPS.
+BIKE_PIX_SPEED = 5
 
-WALL_WIDTH=8 #Width of wall trail left behind by each bike
-TURN_RADIUS=int(WALL_WIDTH/2) #Radius of cirlces drawn at turns
+# Game background color
+BACKGROUND_COLOR = (0, 0, 0, 255)
 
-#Bike dimensions (drawing code is in Game object)
-BIKE_RADIUS=13
-BIKE_RIM=2
+# Font for titles and main messages
+LARGE_FONT = pygame.font.Font("freesansbold.ttf", 60)
 
-GRID_COLOR=THECOLORS["lightgrey"] #Color of grid lines
-BIKE_RIM_COLOR=THECOLORS["darkgrey"] #Color of bikes' rims
+# Font for subtitles and additional information
+SMALL_FONT = pygame.font.Font("freesansbold.ttf", 30)
 
-START_KEY=K_SPACE #"Press this to start."
-MODECHANGE_KEY=K_RSHIFT #Key to change modes
+# Width of wall trail left behind by each bike
+WALL_WIDTH = 8
 
-DECLARE_DELAY=2.75 #Time to wait after game end before declaring winner.
-COUNTDOWN_TIME=3 #Time in seconds between pressing the start key and the bikes start moving.
+# Radius of cirlces drawn at wall turns to smooth them
+TURN_RADIUS = int(WALL_WIDTH / 2)
 
-FPS=50 #Game FPS
-#\------------------------------/
+# Bike dimensions (drawing code is in Game object)
+BIKE_RADIUS = 13
+BIKE_RIM = 2
 
+# Color of grid lines
+GRID_COLOR = THECOLORS["lightgrey"]
 
-DISP_SIZE=((GRID_WIDTH+1)*GRID_PIX_SIZE, (GRID_HEIGHT+1)*GRID_PIX_SIZE) #Display size, based on grid size
+# Color of bikes' rims
+BIKE_RIM_COLOR = THECOLORS["darkgrey"]
 
-VELOCITIES=((0, -1), (0, 1), (1, 0), (-1, 0)) #Possible bike velocities in arrow key order
-OPPOSING=(1, 0, 3, 2) #In the order of their matching velocities, the indexes of the velocities' opposites.
+# "Press this to start."
+START_KEY = K_SPACE
 
-RATING_RES=100 #How much to magnify move ratings before integer-ing. Note: This may no longer be neccesary
+# Key to change modes
+MODECHANGE_KEY = K_RSHIFT
 
-MODES=3 #Number of modes, used in mode selection code
+# Time to wait after game end before declaring winner.
+DECLARE_DELAY = 2.75
 
-#Bike stati
-ALIVE="alive"
-CRASHED="crashed"
-TIED="tied"
+# Time between pressing the start key and the bikes start moving.
+# Should be an integer.
+COUNTDOWN_TIME = 3
 
-#Settings for gold bike
-GOLD_BIKE_KEYS=(K_w, K_s, K_d, K_a)
-GOLD_BIKE_STARTPOS=[0, int(GRID_HEIGHT/2+0.5)-1]
-GOLD_BIKE_FACING=2
-GOLD_COLOR=THECOLORS["gold"]
-GOLD_WALL="GW"
+# Game FPS
+FPS = 50
+# \------------------------------/
 
-#Settings for blue bike
-BLUE_BIKE_KEYS=(K_UP, K_DOWN, K_RIGHT, K_LEFT)
-BLUE_BIKE_STARTPOS=[GRID_WIDTH-1, int(GRID_HEIGHT/2+0.5)-1]
-BLUE_BIKE_FACING=3
-BLUE_COLOR=THECOLORS["skyblue"]
-BLUE_WALL="BW"
+# Display size, based on grid size. An (x, y) tuple.
+DISP_SIZE = ((GRID_WIDTH + 1) * GRID_PIX_SIZE, (GRID_HEIGHT + 1) * GRID_PIX_SIZE)
 
-TIE_COLOR=((GOLD_COLOR[0]+BLUE_COLOR[0])/2, (GOLD_COLOR[1]+BLUE_COLOR[1])/2, (GOLD_COLOR[2]+BLUE_COLOR[2])/2) #Color of tie text and related graphics
+# Possible bike velocities, in arrow key order
+VELOCITIES = ((0, -1), (0, 1), (1, 0), (-1, 0))
 
-#Texts for varous occasions
-TITLE_TEXT=LARGE_FONT.render("LIGHTCYCLE", False, THECOLORS["black"], THECOLORS["white"])
-PRESS_START_TEXT=LARGE_FONT.render("Press "+pygame.key.name(START_KEY)+" to start.", False, THECOLORS["white"])
+# In the order of their matching velocities, the indexes of the velocities' opposites.
+OPPOSING = (1, 0, 3, 2)
 
-PVP_TEXT=SMALL_FONT.render("Player vs. Player", False, THECOLORS["black"], THECOLORS["green"])
-PVC1_TEXT=SMALL_FONT.render("Player (gold) vs. Computer (blue)", False, THECOLORS["black"], THECOLORS["green"])
-PVC2_TEXT=SMALL_FONT.render("Computer (gold) vs. Player (blue)", False, THECOLORS["black"], THECOLORS["green"])
-MODE_TEXTS=(PVP_TEXT, PVC1_TEXT, PVC2_TEXT) #Assembled list of mode texts as they are indexed by Game.mode
+# How much to magnify move ratings before integer-ing.
+# TODO: This may no longer be neccesary
+RATING_RES = 100
 
-MODECHANGE_TEXT=SMALL_FONT.render("Press "+pygame.key.name(MODECHANGE_KEY)+" to change modes", False, THECOLORS["black"], THECOLORS["yellow"])
+#Number of modes, used in mode selection code
+MODES = 3
 
-GOLD_WON_TEXT=LARGE_FONT.render("Gold won!", False, THECOLORS["black"], GOLD_COLOR)
-BLUE_WON_TEXT=LARGE_FONT.render("Blue won!", False, THECOLORS["black"], BLUE_COLOR)
-TIE_TEXT=LARGE_FONT.render("It's a Tie!", False, THECOLORS["black"], TIE_COLOR)
-WINNER_TEXTS={GOLD_WALL:GOLD_WON_TEXT, BLUE_WALL:BLUE_WON_TEXT, TIED:TIE_TEXT} #Assembled dictionary of winner texts keyed by matching winning status
+# Bike stati
+ALIVE = "alive"
+CRASHED = "crashed"
+TIED = "tied"
 
-#Text positions
-TITLE_TEXT_POS=(DISP_SIZE[0]/2-TITLE_TEXT.get_width()/2, DISP_SIZE[1]/4)
-START_TEXT_POS=(DISP_SIZE[0]/2-PRESS_START_TEXT.get_width()/2, DISP_SIZE[1]*0.6)
-MODECHANGE_TEXT_POS=(DISP_SIZE[0]/2-MODECHANGE_TEXT.get_width()/2, DISP_SIZE[1]*0.5)
-mt_poss=[]
+# Settings for gold bike
+GOLD_BIKE_KEYS = (K_w, K_s, K_d, K_a)
+GOLD_BIKE_STARTPOS = [0, int(GRID_HEIGHT / 2 + 0.5) - 1]
+GOLD_BIKE_FACING = 2
+GOLD_COLOR = THECOLORS["gold"]
+GOLD_WALL = "GW"
+
+# Settings for blue bike
+BLUE_BIKE_KEYS = (K_UP, K_DOWN, K_RIGHT, K_LEFT)
+BLUE_BIKE_STARTPOS = [GRID_WIDTH - 1, int(GRID_HEIGHT / 2 + 0.5) - 1]
+BLUE_BIKE_FACING = 3
+BLUE_COLOR = THECOLORS["skyblue"]
+BLUE_WALL = "BW"
+
+# Color of tie text and related graphics
+# Just average the gold and blue colors
+TIE_COLOR = tuple((g + b) / 2 for g, b in zip(GOLD_COLOR, BLUE_COLOR))
+
+# Texts for varous occasions
+TITLE_TEXT = LARGE_FONT.render("LIGHTCYCLE", False, THECOLORS["black"], THECOLORS["white"])
+PRESS_START_TEXT = LARGE_FONT.render(f"Press {pygame.key.name(START_KEY)} to start.", False, THECOLORS["white"])
+
+PVP_TEXT = SMALL_FONT.render("Player vs. Player", False, THECOLORS["black"], THECOLORS["green"])
+PVC1_TEXT = SMALL_FONT.render("Player (gold) vs. Computer (blue)", False, THECOLORS["black"], THECOLORS["green"])
+PVC2_TEXT = SMALL_FONT.render("Computer (gold) vs. Player (blue)", False, THECOLORS["black"], THECOLORS["green"])
+
+# Assembled list of mode texts as they are indexed by Game.mode
+MODE_TEXTS = (PVP_TEXT, PVC1_TEXT, PVC2_TEXT)
+
+MODECHANGE_TEX T= SMALL_FONT.render(f"Press {pygame.key.name(MODECHANGE_KEY)} to change modes", False, THECOLORS["black"], THECOLORS["yellow"])
+
+GOLD_WON_TEXT = LARGE_FONT.render("Gold won!", False, THECOLORS["black"], GOLD_COLOR)
+BLUE_WON_TEXT = LARGE_FONT.render("Blue won!", False, THECOLORS["black"], BLUE_COLOR)
+TIE_TEXT = LARGE_FONT.render("It's a Tie!", False, THECOLORS["black"], TIE_COLOR)
+
+# Assembled dictionary of winner texts keyed by matching winning status
+WINNER_TEXTS = {GOLD_WALL: GOLD_WON_TEXT, BLUE_WALL: BLUE_WON_TEXT, TIED: TIE_TEXT}
+
+# Text positions
+TITLE_TEXT_POS = (DISP_SIZE[0] / 2 - TITLE_TEXT.get_width() / 2, DISP_SIZE[1] / 4)
+START_TEXT_POS = (DISP_SIZE[0] / 2 - PRESS_START_TEXT.get_width() / 2, DISP_SIZE[1] * 0.6)
+MODECHANGE_TEXT_POS = (DISP_SIZE[0] / 2 - MODECHANGE_TEXT.get_width() / 2, DISP_SIZE[1] * 0.5)
+mt_poss = []
 for mt in MODE_TEXTS:
-    mt_poss.append((DISP_SIZE[0]/2-mt.get_width()/2, DISP_SIZE[1]*0.4))
+    mt_poss.append((DISP_SIZE[0] / 2 - mt.get_width() / 2, DISP_SIZE[1] * 0.4))
 
-MODE_TEXTS_POSS=mt_poss[:]
-#Other text positions are calculated using center_text method and are not listed here
+MODE_TEXTS_POSS = mt_poss[:]
+# Other text positions are calculated using center_text method
 
 
-#Load sound files
+# Load sound files
 SOUND_FILES={"start":"bikes start.wav", "running":"bikes running.wav", "death":"bike death.wav", "turn":"bike turn.wav"}
 THEME_FILE="TRON repeatable 1.wav"
 sounds={}
