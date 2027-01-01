@@ -3,6 +3,9 @@ To-Do:
     - Reorganize methods and absolutes
     - Add fullscreen toggle
 
+version 2.10:
+    - Resolve asset paths from the script directory with pathlib
+
 version 2.9:
     - Moved changelog to CHANGELOG.txt
 

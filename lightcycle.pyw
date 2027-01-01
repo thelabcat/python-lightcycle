@@ -9,9 +9,8 @@ A simple clone of the game Lightcycle from the movie TRON.
 S.D.G"""
 
 # Modules
-import os
-import sys
 import time
+from pathlib import Path
 import pygame
 from pygame.locals import *
 from pygame.color import THECOLORS
@@ -20,11 +19,7 @@ from pygame.color import THECOLORS
 pygame.init()
 
 # Script path, so can be run from anywhere.
-# This "if" statement may be unnecessary.
-if not sys.path[0]:
-    PATH = sys.path[1]
-else:
-    PATH = sys.path[0]
+PATH = Path(__file__).resolve().parent
 
 
 # /-- U S E R  S E T T I N G S --\
@@ -183,18 +178,18 @@ class DummySound:
 
 
 for sn, sf in SOUND_FILES.items():
-    fullpath = os.path.join(PATH, sf)
+    fullpath = PATH / sf
     try:
         sounds[sn] = pygame.mixer.Sound(fullpath)
     except FileNotFoundError:
-        print(os.path.join(PATH, fullpath), "not found. Using dummy.")
-        sounds[sn] = DummySound(os.path.join(PATH, fullpath))
+        print(fullpath, "not found. Using dummy.")
+        sounds[sn] = DummySound(str(fullpath))
 
 try:
-    pygame.mixer.music.load(os.path.join(PATH, THEME_FILE))
+    pygame.mixer.music.load(PATH / THEME_FILE)
     MUSIC_LOADED = True
 except pygame.error:
-    print(os.path.join(PATH, THEME_FILE), "not found. Disabling theme music.")
+    print(PATH / THEME_FILE, "not found. Disabling theme music.")
     MUSIC_LOADED = False
 
 # Set up display
@@ -204,9 +199,9 @@ DISPLAY = pygame.display.set_mode(DISP_SIZE)
 pygame.display.set_caption("Lightcycle")
 
 try:
-    pygame.display.set_icon(pygame.image.load(os.path.join(PATH, ICON_FILE)))
+    pygame.display.set_icon(pygame.image.load(PATH / ICON_FILE))
 except FileNotFoundError:
-    print(os.path.join(PATH, ICON_FILE), "not found. Going without icon.")
+    print(PATH / ICON_FILE, "not found. Going without icon.")
 
 pygame.display.toggle_fullscreen()
 pygame.mouse.set_visible(False)
