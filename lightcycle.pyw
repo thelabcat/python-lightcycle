@@ -138,11 +138,9 @@ WINNER_TEXTS = {GOLD_WALL: GOLD_WON_TEXT, BLUE_WALL: BLUE_WON_TEXT, TIED: TIE_TE
 TITLE_TEXT_POS = (DISP_SIZE[0] / 2 - TITLE_TEXT.get_width() / 2, DISP_SIZE[1] / 4)
 START_TEXT_POS = (DISP_SIZE[0] / 2 - PRESS_START_TEXT.get_width() / 2, DISP_SIZE[1] * 0.6)
 MODECHANGE_TEXT_POS = (DISP_SIZE[0] / 2 - MODECHANGE_TEXT.get_width() / 2, DISP_SIZE[1] * 0.5)
-mt_poss = []
-for mt in MODE_TEXTS:
-    mt_poss.append((DISP_SIZE[0] / 2 - mt.get_width() / 2, DISP_SIZE[1] * 0.4))
-
-MODE_TEXTS_POSS = mt_poss[:]
+MODE_TEXTS_POSS = [
+    (DISP_SIZE[0] / 2 - mt.get_width() / 2, DISP_SIZE[1] * 0.4) for mt in MODE_TEXTS
+]
 # Other text positions are calculated using center_text method
 
 
@@ -395,10 +393,8 @@ class ComputerBike(Bike):
             virt_otbpos = self.other_bike.pos.copy()  # Create a virtual other bike to wind forward time
 
             # Create a virtual board to wind forward time
-            virt_board = []
             # Coby the game board, row by row (neccesary because we need a shallow copy)
-            for gbr in self.game.board:
-                virt_board.append(gbr.copy())
+            virt_board = [gbr.copy() for gbr in self.game.board]
 
             step_count = 1  # Marker for the distance this move has been projected forward.
 
